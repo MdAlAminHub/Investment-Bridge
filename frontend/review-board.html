@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Investment Agency Prototype - Review Board</title>
+    <link rel="stylesheet" href="./css/styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="container topbar-row">
+        <div class="brand">Investment Agency Platform (Prototype)</div>
+        <div class="links">
+          <a href="./index.html">Login</a>
+          <a href="./dashboard.html">Dashboard</a>
+          <a href="./submit-listing.html">Submit Listing</a>
+          <a href="./review-board.html">Review Board</a>
+          <a href="#" id="logoutBtn">Logout</a>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <section class="card">
+        <h2>Admin Review Board</h2>
+        <p class="small">
+          Login with a superuser account first. This page calls
+          <code>/api/listings/{id}/set_review_status/</code>.
+        </p>
+        <button id="refreshBtn" type="button">Refresh Listings</button>
+        <p id="msg" class="small"></p>
+      </section>
+
+      <section id="board" class="grid"></section>
+    </main>
+
+    <script src="./js/api.js"></script>
+    <script>
+      const board = document.getElementById("board");
+      const msg = document.getElementById("msg");
+      const refreshBtn = document.getElementById("refreshBtn");
+      const logoutBtn = document.getElementById("logoutBtn");
+      const statuses = [
+        "submitted",
+        "under_review",
+        "info_requested",
+        "decision_made",
+        "live",
+        "rejected",
+      ];
+
+      function cardHtml(item) {
+        const options = statuses
+          .map((s) => `<option value="${s}" ${item.review_status === s ? "selected" : ""}>${s}</option>`)
+          .join("");
+        return `
+          <article class="card" data-id="${item.id}">
+            <h3 class="listing-title">${item.business_name}</h3>
+            <p class="meta">Current: ${item.review_status} | Stage: ${item.stage}</p>
+            <label>New Review Status</label>
+            <select class="statusSelect">${options}</select>
+            <label>Note</label>
+            <textarea class="noteInput" placeholder="Reason or review note"></textarea>
+            <button class="updateBtn" type="button">Update Status</button>
+          </article>
+        `;
+      }
+
+      async function loadBoard() {
+        if (!getAccessToken()) {
+          window.location.href = "./index.html";
+          return;
+        }
+        msg.textContent = "Loading review board...";
+        board.innerHTML = "";
+        try {
+          const data = await apiGet("/listings/");
+          const results = Array.isArray(data) ? data : data.results || [];
+          board.innerHTML = results.map(cardHtml).join("");
+          msg.textContent = `Loaded ${results.length} listings`;
+        } catch (err) {
+          msg.textContent = `Error: ${err.message}`;
+          msg.classList.add("warn");
+        }
+      }
+
+      board.addEventListener("click", async (e) => {
+        if (!e.target.classList.contains("updateBtn")) return;
+        const card = e.target.closest("article");
+        const listingId = card.dataset.id;
+        const statusSelect = card.querySelector(".statusSelect");
+        const noteInput = card.querySelector(".noteInput");
+        const payload = {
+          status: statusSelect.value,
+          note: noteInput.value.trim(),
+        };
+        msg.textContent = `Updating listing #${listingId}...`;
+        try {
+          await apiPost(`/listings/${listingId}/set_review_status/`, payload);
+          msg.textContent = `Listing #${listingId} updated to ${payload.status}`;
+          msg.classList.remove("warn");
+          msg.classList.add("ok");
+          await loadBoard();
+        } catch (err) {
+          msg.textContent = `Update failed: ${err.message}`;
+          msg.classList.remove("ok");
+          msg.classList.add("warn");
+        }
+      });
+
+      refreshBtn.addEventListener("click", loadBoard);
+      logoutBtn.addEventListener("click", (e) => {
+        e.preventDefault();
+        clearTokens();
+        window.location.href = "./index.html";
+      });
+
+      loadBoard();
+    </script>
+  </body>
+</html>

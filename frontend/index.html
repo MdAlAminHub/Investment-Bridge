@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Investment Agency Prototype - Login</title>
+    <link rel="stylesheet" href="./css/styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="container topbar-row">
+        <div class="brand">Investment Agency Platform (Prototype)</div>
+        <div class="links">
+          <a href="./index.html">Login</a>
+          <a href="./dashboard.html">Dashboard</a>
+          <a href="./submit-listing.html">Submit Listing</a>
+          <a href="./review-board.html">Review Board</a>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <section class="card" style="max-width: 440px">
+        <h2>Login</h2>
+        <p class="small">Use seeded demo users, e.g. `founder_rahim` / `Pass@1234`</p>
+        <form id="loginForm">
+          <label for="username">Username</label>
+          <input id="username" required />
+
+          <label for="password">Password</label>
+          <input id="password" type="password" required />
+
+          <button type="submit">Sign In</button>
+          <p id="msg" class="small"></p>
+        </form>
+      </section>
+    </main>
+
+    <script src="./js/api.js"></script>
+    <script>
+      const form = document.getElementById("loginForm");
+      const msg = document.getElementById("msg");
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        msg.textContent = "Signing in...";
+        try {
+          const username = document.getElementById("username").value.trim();
+          const password = document.getElementById("password").value;
+          await login(username, password);
+          msg.textContent = "Login successful. Redirecting...";
+          window.location.href = "./dashboard.html";
+        } catch (err) {
+          msg.textContent = `Error: ${err.message}`;
+          msg.classList.add("warn");
+        }
+      });
+    </script>
+  </body>
+</html>

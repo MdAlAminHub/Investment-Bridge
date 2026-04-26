@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Investment Agency Prototype - Submit Listing</title>
+    <link rel="stylesheet" href="./css/styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="container topbar-row">
+        <div class="brand">Investment Agency Platform (Prototype)</div>
+        <div class="links">
+          <a href="./index.html">Login</a>
+          <a href="./dashboard.html">Dashboard</a>
+          <a href="./submit-listing.html">Submit Listing</a>
+          <a href="./review-board.html">Review Board</a>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <section class="card">
+        <h2>Founder Listing Submission</h2>
+        <p class="small">For quick prototype testing, sector tags are optional.</p>
+        <form id="listingForm">
+          <label>Business Name</label>
+          <input id="business_name" required />
+
+          <label>Problem Statement</label>
+          <textarea id="problem_statement" required></textarea>
+
+          <label>Solution</label>
+          <textarea id="solution" required></textarea>
+
+          <label>Target Market</label>
+          <textarea id="target_market" required></textarea>
+
+          <label>Business Model</label>
+          <textarea id="business_model" required></textarea>
+
+          <label>Team</label>
+          <textarea id="team" required></textarea>
+
+          <label>Traction</label>
+          <textarea id="traction"></textarea>
+
+          <div class="row">
+            <div>
+              <label>Funding Ask (BDT)</label>
+              <input id="funding_ask_bdt" type="number" step="0.01" />
+            </div>
+            <div>
+              <label>Funding Ask (USD)</label>
+              <input id="funding_ask_usd" type="number" step="0.01" />
+            </div>
+          </div>
+
+          <label>Use of Funds</label>
+          <textarea id="use_of_funds" required></textarea>
+
+          <label>Growth Plan</label>
+          <textarea id="growth_plan" required></textarea>
+
+          <label>Legal Status</label>
+          <input id="legal_status" required />
+
+          <label>Stage</label>
+          <select id="stage">
+            <option value="idea">Idea</option>
+            <option value="prototype">Prototype</option>
+            <option value="early_revenue">Early Revenue</option>
+            <option value="growth">Growth</option>
+            <option value="expansion">Expansion</option>
+          </select>
+
+          <button type="submit">Submit Listing</button>
+          <p id="msg" class="small"></p>
+        </form>
+      </section>
+    </main>
+
+    <script src="./js/api.js"></script>
+    <script>
+      const form = document.getElementById("listingForm");
+      const msg = document.getElementById("msg");
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        msg.textContent = "Submitting...";
+        try {
+          if (!getAccessToken()) {
+            window.location.href = "./index.html";
+            return;
+          }
+
+          const payload = {
+            business_name: document.getElementById("business_name").value.trim(),
+            problem_statement: document.getElementById("problem_statement").value.trim(),
+            solution: document.getElementById("solution").value.trim(),
+            target_market: document.getElementById("target_market").value.trim(),
+            business_model: document.getElementById("business_model").value.trim(),
+            team: document.getElementById("team").value.trim(),
+            traction: document.getElementById("traction").value.trim(),
+            funding_ask_bdt: document.getElementById("funding_ask_bdt").value || null,
+            funding_ask_usd: document.getElementById("funding_ask_usd").value || null,
+            use_of_funds: document.getElementById("use_of_funds").value.trim(),
+            growth_plan: document.getElementById("growth_plan").value.trim(),
+            legal_status: document.getElementById("legal_status").value.trim(),
+            stage: document.getElementById("stage").value,
+          };
+
+          const data = await apiPost("/listings/", payload);
+          msg.textContent = `Submitted successfully (ID: ${data.id})`;
+          msg.classList.add("ok");
+          form.reset();
+        } catch (err) {
+          msg.textContent = `Error: ${err.message}`;
+          msg.classList.add("warn");
+        }
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Investment Agency Prototype - Dashboard</title>
+    <link rel="stylesheet" href="./css/styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="container topbar-row">
+        <div class="brand">Investment Agency Platform (Prototype)</div>
+        <div class="links">
+          <a href="./index.html">Login</a>
+          <a href="./dashboard.html">Dashboard</a>
+          <a href="./submit-listing.html">Submit Listing</a>
+          <a href="./review-board.html">Review Board</a>
+          <a href="#" id="logoutBtn">Logout</a>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <section class="card">
+        <h2>Startup Listings</h2>
+        <div class="row">
+          <div>
+            <label for="statusFilter">Review Status</label>
+            <select id="statusFilter">
+              <option value="">All</option>
+              <option value="submitted">Submitted</option>
+              <option value="under_review">Under Review</option>
+              <option value="info_requested">Info Requested</option>
+              <option value="decision_made">Decision Made</option>
+              <option value="live">Live</option>
+              <option value="rejected">Rejected</option>
+            </select>
+          </div>
+          <div>
+            <label for="stageFilter">Stage</label>
+            <select id="stageFilter">
+              <option value="">All</option>
+              <option value="idea">Idea</option>
+              <option value="prototype">Prototype</option>
+              <option value="early_revenue">Early Revenue</option>
+              <option value="growth">Growth</option>
+              <option value="expansion">Expansion</option>
+            </select>
+          </div>
+        </div>
+        <button id="loadBtn" type="button">Load Listings</button>
+        <p id="msg" class="small"></p>
+      </section>
+
+      <section id="listings" class="grid"></section>
+    </main>
+
+    <script src="./js/api.js"></script>
+    <script>
+      const listingsEl = document.getElementById("listings");
+      const msg = document.getElementById("msg");
+      const loadBtn = document.getElementById("loadBtn");
+      const logoutBtn = document.getElementById("logoutBtn");
+
+      function listingCard(item) {
+        return `
+          <article class="card">
+            <h3 class="listing-title">${item.business_name}</h3>
+            <p class="meta">Founder ID: ${item.founder} | Stage: ${item.stage}</p>
+            <p>${item.problem_statement.slice(0, 120)}...</p>
+            <p><strong>Ask:</strong> BDT ${item.funding_ask_bdt} / USD ${item.funding_ask_usd}</p>
+            <span class="status">${item.review_status}</span>
+          </article>
+        `;
+      }
+
+      async function loadListings() {
+        const token = getAccessToken();
+        if (!token) {
+          window.location.href = "./index.html";
+          return;
+        }
+        msg.textContent = "Loading...";
+        listingsEl.innerHTML = "";
+        try {
+          const status = document.getElementById("statusFilter").value;
+          const stage = document.getElementById("stageFilter").value;
+          const query = new URLSearchParams();
+          if (status) query.set("review_status", status);
+          if (stage) query.set("stage", stage);
+          const data = await apiGet(`/listings/?${query.toString()}`);
+          const results = Array.isArray(data) ? data : data.results || [];
+          msg.textContent = `Loaded ${results.length} listings`;
+          listingsEl.innerHTML = results.map(listingCard).join("");
+        } catch (err) {
+          msg.textContent = `Error: ${err.message}`;
+          msg.classList.add("warn");
+        }
+      }
+
+      loadBtn.addEventListener("click", loadListings);
+      logoutBtn.addEventListener("click", (e) => {
+        e.preventDefault();
+        clearTokens();
+        window.location.href = "./index.html";
+      });
+
+      loadListings();
+    </script>
+  </body>
+</html>
